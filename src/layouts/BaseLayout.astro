@@ -1,0 +1,148 @@
+---
+import Navigation from '../components/Navigation.astro';
+import Footer from '../components/Footer.astro';
+import { siteConfig } from '../config/content';
+import {
+  DEFAULT_THEME,
+  THEME_STORAGE_KEY,
+  buildThemeCss,
+  themeIds,
+  themes,
+} from '../config/themes';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  noindex?: boolean;
+  mainClass?: string;
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  ogType = 'website',
+  ogImage = siteConfig.seo.ogImage,
+  noindex = false,
+  mainClass = '',
+  bodyClass = '',
+} = Astro.props;
+
+const siteUrl = Astro.site ?? new URL(siteConfig.url);
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).toString();
+const ogImageUrl = new URL(ogImage, siteUrl).toString();
+const themeCss = buildThemeCss();
+const themeColors = Object.fromEntries(
+  themes.map((theme) => [theme.id, theme.colors.bg])
+);
+const defaultThemeColors = themes.find((theme) => theme.id === DEFAULT_THEME)!.colors;
+---
+
+<!doctype html>
+<html
+  lang={siteConfig.language}
+  data-theme={DEFAULT_THEME}
+  data-default-theme={DEFAULT_THEME}
+  data-theme-storage-key={THEME_STORAGE_KEY}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={siteConfig.author} />
+    <meta
+      name="robots"
+      content={noindex ? 'noindex, nofollow' : 'index, follow'}
+    />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:locale" content={siteConfig.locale} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={`Vista previa de ${siteConfig.name}`} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+    <meta
+      name="theme-color"
+      content={defaultThemeColors.bg}
+      id="theme-color-meta"
+    />
+
+    <script
+      is:inline
+      define:vars={{
+        defaultTheme: DEFAULT_THEME,
+        themeIds,
+        storageKey: THEME_STORAGE_KEY,
+        themeColors,
+      }}
+    >
+      (function () {
+        var theme = defaultTheme;
+
+        try {
+          var stored = localStorage.getItem(storageKey);
+          if (themeIds.indexOf(stored) !== -1) theme = stored;
+        } catch (error) {
+          // Sin acceso a localStorage se usa la paleta por defecto.
+        }
+
+        document.documentElement.setAttribute('data-theme', theme);
+
+        var meta = document.getElementById('theme-color-meta');
+        if (meta && themeColors[theme]) {
+          meta.setAttribute('content', themeColors[theme]);
+        }
+      })();
+    </script>
+
+    <style is:inline set:html={themeCss}></style>
+  </head>
+  <body
+    class={`min-h-screen flex flex-col overflow-x-hidden bg-page text-ink transition-colors duration-300 ${bodyClass}`}
+  >
+    <div class="relative flex-grow flex flex-col">
+      <div
+        class="absolute inset-0 overflow-hidden pointer-events-none"
+        aria-hidden="true"
+      >
+        <div class="absolute inset-0 dot-hexagon"></div>
+        <div class="absolute inset-0 bg-fade"></div>
+        <div
+          class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[1200px] w-[1200px] rounded-full bg-glow blur-[100px]"
+          style="max-height: 100vh; max-width: 100vw;"
+        >
+        </div>
+      </div>
+
+      <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+      <Navigation />
+
+      <main
+        id="contenido"
+        class={`relative z-10 flex-grow flex flex-col ${mainClass}`}
+      >
+        <slot />
+      </main>
+
+      <Footer />
+    </div>
+  </body>
+</html>
